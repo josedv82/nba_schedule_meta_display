@@ -1,20 +1,19 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=600, height=600, initial-scale=1.0, user-scalable=no"/>
-<title>AIRBALL — NBA Schedule Stress</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=Syne:wght@700;800;900&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css"/>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="mrbd-web-app-capable" content="yes">
+<meta name="description" content="Your NBA team's next game, next two weeks, player minutes and win chance at a glance.">
+<title>Schedule Density</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>html,body{margin:0;background:#000}#root{width:600px;height:600px;color:#fff}.boot{padding:92px 24px 0}.boot i{display:block;border-radius:17px;background:#404040;margin-bottom:18px}</style>
+<link rel="stylesheet" href="app.css?v=1">
 </head>
 <body>
-<div id="root"></div>
-
-<!-- Only 3 dependencies: React, ReactDOM, Babel -->
-<script src="https://unpkg.com/react@18.2.0/umd/react.production.min.js"></script>
-<script src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
-<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-<script type="text/babel" src="app.js"></script>
+<main id="root"><div class="boot" role="status" aria-label="Loading"><i style="width:420px;height:34px"></i><i style="width:300px;height:78px"></i><i style="width:552px;height:14px"></i><i style="width:500px;height:28px"></i></div></main>
+<script src="app.js?v=1" defer></script>
 </body>
 </html>
