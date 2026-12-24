@@ -1,0 +1,76 @@
+name: Publish
+on:
+  schedule:
+    # After the data API's rebuild (09:30 UTC) and each win chance update (09:05, 18:05, 22:35 UTC)
+    - cron: "20 10 * 10-12,1-6 *"
+    - cron: "35 18 * 10-12,1-6 *"
+    - cron: "5 23 * 10-12,1-6 *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.site.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get the main app, for its formulas
+        uses: actions/checkout@v4
+        with:
+          repository: josedv82/NBA-Game-Density-App
+          path: .main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Test
+        run: node --test tests/*.test.mjs
+      - name: Get new numbers and check them
+        if: github.event_name != 'push'
+        run: |
+          node tools/build-data.mjs --main .main/web/app.js
+          node tools/check-data.mjs
+      - name: Save the numbers in the repo
+        if: github.event_name != 'push'
+        run: |
+          git config user.name "density-data"
+          git config user.email "actions@users.noreply.github.com"
+          git add data widgets
+          git diff --cached --quiet || git commit -m "Update data"
+          git push
+      - name: Month, so pictures are fetched again once a month
+        id: month
+        run: echo "m=$(date +%Y-%m)" >> "$GITHUB_OUTPUT"
+      - name: Keep pictures between runs
+        uses: actions/cache@v4
+        with:
+          path: img
+          key: img-${{ steps.month.outputs.m }}-${{ github.run_id }}
+          restore-keys: img-${{ steps.month.outputs.m }}-
+      - name: Shrink logos and photos
+        continue-on-error: true
+        run: |
+          npm install --no-save --no-audit --no-fund sharp@0.34
+          node tools/build-images.mjs
+      - name: Collect the site
+        run: |
+          mkdir -p _site
+          cp -r index.html app.css app.js voice.js sw.js manifest.webmanifest icon-192.png icon-512.png data widgets _site/
+          if [ -d img ]; then cp -r img _site/; fi
+      # A push made with the built-in token does not rebuild Pages,
+      # so this workflow publishes the site itself.
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: site
+        uses: actions/deploy-pages@v4
