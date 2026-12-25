@@ -69,6 +69,13 @@ function tripLine(tri, r) {
   if (far) return n + (many ? " fly " : " flies ") + (r.is_home ? "home " : "in ") + km(r.travel_distance_km) + ".";
   return n + (many ? " are already " : " is already ") + (r.is_home ? "home." : "in town.");
 }
+/* Only when one of the two teams played the day before, the case that costs points. */
+function nightLine(M, tri, r) {
+  const kind = M.nightOf && M.nightOf(r);
+  if (!kind) return null;
+  const who = kind === "tired" ? tri : r.opponent;
+  return "Only " + NAMES[who] + (plural(who) ? " are" : " is") + " on a back-to-back.";
+}
 function restWords(r) {
   return r.restDays == null ? "season opener" : count(r.restDays, "rest day");
 }
@@ -239,12 +246,14 @@ export function buildAll(M, src, nowMs) {
     const f = { v: 1, made, tri, name: NAMES[tri], season: year + "-" + String((year + 1) % 100).padStart(2, "0"),
       avg: Math.round(sum.avgIndex), next: null, out: null, games: [], spans: {}, players: [], lead: null };
     if (n) {
+      const night = nightLine(M, tri, n);
       const o = oppRow(n), p = feed && M.predictionFor(feed, n);
       const home = n.is_home ? tri : n.opponent, away = n.is_home ? n.opponent : tri;
       f.next = { date: n.game_date_local, tip: n.tipoff_utc, when: tipLabel(n), title: titleOf(n), home: n.is_home ? 1 : 0,
         opp: NAMES[n.opponent], oppTri: n.opponent, den: n.index, map: gameMap(M, n, o),
         lines: [[+n.travel_distance_km || 0, tripLine(tri, n)], [+o.travel_distance_km || 0, tripLine(n.opponent, o)]]
           .sort((a, b) => b[0] - a[0]).map((x) => x[1]),
+        night,
         win: p ? M.winPct(p, n.is_home) : null, inj: p ? p.r : 0, winMade: feed ? feed.made : null,
         x: p ? M.forceRows(feed.factors, p).map((r) => [shortFactor(r.name, r.value, home, away), +r.shap.toFixed(3)]) : [],
         cmp: compare(byTeam, n, o) };

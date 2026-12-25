@@ -1,6 +1,6 @@
 /* Opens without a connection. Raise V whenever app.js, app.css or index.html changes. */
-const V = "density-1";
-const SHELL = ["./", "app.css?v=1", "app.js?v=1", "voice.js?v=1", "icon-192.png"];
+const V = "density-2";
+const SHELL = ["./", "app.css?v=1", "app.js?v=2", "voice.js?v=1", "icon-192.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
