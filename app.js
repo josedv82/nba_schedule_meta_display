@@ -129,7 +129,7 @@ function gameTab(f, inside) { // inside: opened from Next games, so no tabs and 
         '<div class="split" role="img" aria-label="' + esc(f.name) + " " + n.win + '%">' + logo(f.tri, 56) + '<i style="width:' + Math.round(n.win * 4.1) +
         'px"></i><i></i>' + logo(n.oppTri, 56) + "</div>") +
     (note ? '<p class="txt pin">' + tri(24) + "<span>" + esc(note) + "</span></p>"
-      : '<p class="txt">' + n.lines.map(esc).join("<br>") + (n.win == null ? '<br><span class="soft">Win chance comes within a few hours.</span>' : "") + "</p>") +
+      : '<p class="txt">' + (n.night ? [n.night, n.lines[0]] : n.lines).map(esc).join("<br>") + (n.win == null ? '<br><span class="soft">Win chance comes within a few hours.</span>' : "") + "</p>") +
     "</div>" + dock((n.win == null ? [] : [["why", "Why"]]).concat([["cmp", "Compare"], ["gmap", "Map"], ["out", "Out"]]));
 }
 function stamp(iso) {

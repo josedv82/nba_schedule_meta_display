@@ -64,3 +64,10 @@ test("after the last game there is no next game and nothing breaks", () => {
 test("a short schedule is refused", () => {
   assert.throws(() => buildAll(M, Object.assign({}, src, { schedule: [] }), NOW), /only 0 rows/);
 });
+test("one tired team: the game tab says which one", () => {
+  assert.equal(LAL.next.night, null);
+  const later = buildAll(M, src, Date.parse("2026-12-26T18:00:00Z")), den = later["team/DEN.json"].next;
+  assert.equal(den.title, "Indiana at Denver");
+  assert.equal(den.night, "Only Indiana is on a back-to-back.");
+  assert.equal(later["team/IND.json"].next.night, null);
+});
