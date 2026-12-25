@@ -1,7 +1,9 @@
 # NBA Schedule Density for Meta Ray-Ban Display
 
 One team at a time, at a glance: the next game and its win chance, the
-coming days, the travel map, player minutes and the league. Made for the
+coming days, the travel map, player minutes and the league. When only
+one team in the next game played the day before, the Game screen says
+so first: "Only Denver is on a back-to-back." Made for the
 600 x 600 screen of the glasses, moved with swipes and pinches.
 
 Live: https://josedv82.github.io/nba_schedule_meta_display/
