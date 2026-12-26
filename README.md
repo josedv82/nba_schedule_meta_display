@@ -1,67 +1,70 @@
 # NBA Schedule Density for Meta Ray-Ban Display
 
-One team at a time, at a glance: the next game and its win chance, the
-coming days, the travel map, player minutes and the league. When only
-one team in the next game played the day before, the Game screen says
-so first: "Only Denver is on a back-to-back." Made for the
-600 x 600 screen of the glasses, moved with swipes and pinches.
+Your team's next game, in your glasses: who is likely to win, who is out, how
+far they flew and what the next two weeks look like.
 
-Live: https://josedv82.github.io/nba_schedule_meta_display/
-Main app: https://josedv82.github.io/NBA-Game-Density-App/web/
+<p><img src="images/screens.png" width="880" alt="Eight screens: next game, why 65 percent, who flew where, who is out, the next 14 days, the route, player minutes and all games tonight" /></p>
 
-Plain HTML, CSS and JavaScript. No framework, no build step for the app.
+**[Open it](https://josedv82.github.io/nba_schedule_meta_display/)** on the
+glasses, or in a browser window of 600 x 600.
+
+| Glasses | Keyboard | What it does |
+| --- | --- | --- |
+| Swipe | Arrow keys | Move |
+| Pinch | Enter | Open |
+| Back | Escape | Go back |
+
+It is a small version of
+[NBA Schedule Density](https://josedv82.github.io/NBA-Game-Density-App/web/)
+([code](https://github.com/josedv82/NBA-Game-Density-App)). The numbers are the
+same.
+
+## Run it
+
+```sh
+git clone https://github.com/josedv82/nba_schedule_meta_display
+cd nba_schedule_meta_display
+git clone https://github.com/josedv82/NBA-Game-Density-App .main  # the main app has the formulas
+
+node tools/build-data.mjs                                         # today's numbers
+npm install --no-save sharp@0.34 playwright-core
+node tools/build-images.mjs                                       # logos and photos
+
+python3 -m http.server 8000                                       # open http://localhost:8000
+```
+
+No connection? Use the saved numbers of 24 December 2026:
+
+```sh
+node tools/build-data.mjs --from tests/answers.json.gz --now 2026-12-24T18:55:00Z
+```
+
+Tests:
+
+```sh
+node --test tests/*.test.mjs
+node tests/screens.mjs    # all 30 teams, every screen, needs Google Chrome
+```
 
 ## How it works
 
-1. `.github/workflows/publish.yml` runs six times a day in season.
-2. `tools/build-data.mjs` asks the data API, the win chance model and the
-   main app's own `web/app.js` for everything, and writes one small file
-   per team in `data/`. The formulas live in the main app only, and so do
-   the rules for the injury report: who is out comes from `/v1/injuries`,
-   the last version of the official report for each game. When a team has
-   not sent it yet, the Out screen shows the list of its last game and
-   says so.
-3. `tools/check-data.mjs` stops a bad build. The last good site stays up.
-4. `tools/build-images.mjs` makes small copies of logos and photos in
-   `img/` (not stored in the repo).
-5. GitHub Pages serves the result. The app only draws.
+Six times a day in season, a job on GitHub asks for the schedule, the injury
+report and the win chance, works everything out with the main app's code, and
+writes one small file per team. The app on the glasses only draws. If something
+looks wrong in the new numbers, the last good version stays up.
 
-Settings, Pages, Source must be "GitHub Actions".
-
-## Files
-
-| File | What it does |
+| File | What it is |
 | --- | --- |
 | `index.html`, `app.css`, `app.js` | The app |
-| `voice.js` | Optional: Meta AI can open the screens |
-| `sw.js` | Opens without a connection, with the saved numbers |
-| `config.json` | The team on the glance card (change `l2_url` in the manifest too) |
-| `widgets/next-game.html` | The glance card, made by the builder |
-| `tools/shape.mjs` | Turns API answers into the small files |
-| `tests/` | Tests, with real saved answers from 24 December 2026 |
+| `voice.js` | Lets Meta AI open the screens |
+| `sw.js` | Opens without a connection |
+| `config.json`, `widgets/` | The team on the glance card, and the card |
+| `tools/` | Gets, checks and saves the data and images |
 
-## On your computer
-
-```sh
-git clone https://github.com/josedv82/NBA-Game-Density-App .main
-node --test tests/*.test.mjs
-node tools/build-data.mjs --from tests/answers.json.gz --now 2026-12-24T18:55:00Z   # sample numbers
-node tools/build-data.mjs                                                           # or today's numbers
-npm install --no-save sharp@0.34 playwright-core && node tools/build-images.mjs                     # logos and photos
-python3 -m http.server 8000                                                         # open http://localhost:8000
-```
-
-Arrow keys are swipes, Enter is a pinch, Escape is the Back gesture.
-Set the browser window to 600 x 600.
-
-All 30 teams, every screen (needs Google Chrome and playwright-core from the step above):
-
-```sh
-node tests/screens.mjs
-```
-
-When `app.js`, `app.css` or `voice.js` changes, raise the number in three
-places: the `?v=` links in `index.html`, `?v=` in `app.js` (voice.js), and
-`V` plus the list in `sw.js`.
+Changing something? When you edit `app.js`, `app.css` or `voice.js`, raise the
+version number in `index.html`, `app.js` and `sw.js`, or the glasses keep the
+old one. To change the team on the glance card, edit `config.json` and `l2_url`
+in `manifest.webmanifest`. In your own copy, set Settings, Pages, Source to
+"GitHub Actions".
 
 Logos and photos belong to the NBA and its teams.
