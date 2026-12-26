@@ -22,38 +22,12 @@ const km = (v) => Math.round(+v || 0).toLocaleString("en-GB") + " km";
 const count = (n, one) => n + " " + one + (n === 1 ? "" : "s");
 const plural = (tri) => NAMES[tri].startsWith("LA "); // "LA Lakers fly", "Denver flies"
 
-/* ---- three small readers copied from the main app, which keeps them in
-        its browser-only part. Keep them in step with web/app.js. ---- */
+/* The list in an answer of the API, however it is wrapped. */
 export function unwrap(p, key) {
   if (Array.isArray(p)) return p;
   if (p && Array.isArray(p[key])) return p[key];
   if (p && p.data) return Array.isArray(p.data) ? p.data : p.data[key] || null;
   return null;
-}
-export function injuryEvents(p) {
-  const d = (p && p.data) || p || {};
-  if (d.injuries && Array.isArray(d.injuries.events) && d.injuries.events.length) return d.injuries.events;
-  const out = [];
-  (d.players || []).forEach((pl) => (pl.injuries || []).forEach((e) => {
-    const text = String(e.description || "");
-    const seen = text.match(/last seen (\d{4}-\d{2}-\d{2})/);
-    const clean = text.replace(/\s*\(official NBA injury report;.*\)\s*$/, "");
-    const parts = clean.split(" \u2014 ");
-    out.push({ player: pl.player, first_seen: e.date, last_seen: seen ? seen[1] : e.date,
-      status: e.status || (parts.length > 1 ? parts[0] : "Listed"),
-      reason: parts.length > 1 ? parts.slice(1).join(" ") : clean });
-  }));
-  return out;
-}
-export function groupInjuries(events) {
-  const by = {};
-  events.forEach((e) => (by[e.player] = by[e.player] || []).push({ status: e.status,
-    reason: String(e.reason || "").replace(/^\s*Injury\/Illness\s*[-:]?\s*/i, "").trim(),
-    first: e.first_seen, last: e.last_seen }));
-  return Object.keys(by).map((player) => {
-    const h = by[player].sort((a, b) => String(b.last).localeCompare(String(a.last)));
-    return { player, latest: h[0], history: h };
-  });
 }
 
 /* ---- map: 552 x 305 px, the same flat projection as the main app's map.
@@ -189,17 +163,23 @@ function gameMap(M, g, o) {
   };
   return { at: place(g.venue_lat, g.venue_lon), city: cityOf(M, g), us: one(g), them: one(o) };
 }
-export function outFor(M, tri, payload, anchorIso, idOf) {
-  const groups = groupInjuries(injuryEvents(payload)), at = ms(anchorIso);
-  const now = M.splitAvailability(groups, at).current;
-  const newest = groups.map((g) => g.latest.last).filter((d) => d && ms(d) <= at + DAY).sort().pop() || null;
-  const people = now.map((g) => {
-    const st = M.statusLabel(g.latest.status), why = g.latest.reason.split("/")[0].trim() || "Not given";
-    const text = why.charAt(0).toUpperCase() + why.slice(1).toLowerCase();
-    return [g.player, (st === "Out" ? "" : st + ", ") + (st === "Out" ? text : text.toLowerCase()) +
-      ", since " + day(g.latest.first), (idOf && idOf[tri + g.player]) || null];
+/* Who is out or in doubt for a team's game on `date`, or on its newest
+   report without a date: [team, [[player, reason and since when, id]], tricode,
+   day of the older list when the team has not sent this one yet]. */
+export function outFor(M, tri, reports, date, opener) {
+  const found = M.reportFor(reports, date, false);
+  if (!found) return { at: null, list: [NAMES[tri], [], tri, null] };
+  const people = M.listedPlayers(found.report).filter((p) => p.status !== "Probable").map((p) => {
+    const why = plainReason(p.reason);
+    return [p.player, (p.status === "Out" ? why : p.status + ", " + why.charAt(0).toLowerCase() + why.slice(1)) +
+      (p.status !== "Out" ? "" : p.missed_before > 1 && p.out_since === opener ? ", all season" : ", since " + day(p.out_since)), p.player_id];
   });
-  return { newest, list: [NAMES[tri], people, tri] };
+  return { at: found.report.report_time, list: [NAMES[tri], people, tri, found.own ? null : day(found.report.date)] };
+}
+/* "Right ACL Repair / Surgery" -> "Right ACL repair" */
+export function plainReason(text) {
+  const words = String(text).split(" / ")[0].split(" ").map((w) => /^[A-Z]{2,}$/.test(w) ? w : w.toLowerCase()).join(" ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 export function playersFor(M, tri, logs, rows) {
   const mine = M.filterLogsToSchedule(logs.filter((l) => l.team === tri), rows), by = {};
@@ -208,8 +188,8 @@ export function playersFor(M, tri, logs, rows) {
   return Object.values(by).map((list) => {
     list.sort((a, b) => a._ms - b._ms);
     const m = M.loadMetrics(list, rows), last = list.slice(-10), end = list[list.length - 1]._ms;
-    return { id: list[0].player_id, name: list[0].player, games: list.length, week: m.acute7, usual: m.chronicWeekly, ratio: m.acuteChronic,
-      end, loads: last.map((l) => Math.round(l.load || 0)), recent: last.filter((l) => l._ms > end - 7 * DAY).length };
+    return { id: list[0].player_id, name: list[0].player, games: list.length, week: m.acute7, usual: m.chronicWeekly, ratio: +(m.acute7 / m.chronicWeekly).toFixed(2),
+      end, loads: last.map((l) => Math.round(l.load || 0)), recent: last.filter((l) => l._ms > lastGame - 7 * DAY).length };
   }).filter((p) => p.games >= 10 && p.usual > 0 && p.end > lastGame - 7 * DAY);
 }
 /* Most minutes above his usual week first. */
@@ -217,8 +197,8 @@ export function orderPlayers(list) {
   const jump = (p) => p.week - p.usual;
   return list.slice().sort((a, b) => jump(b) - jump(a) || a.name.localeCompare(b.name));
 }
-/* The player on the Players tab, by the main app's rule: at least 100 minutes
-   in the last week, then the highest ratio to his usual week. */
+/* The player on the Players tab: at least 100 minutes in the last week, and
+   the most compared with his usual week. */
 export function leadPlayer(list) {
   return list.filter((p) => p.week >= 100).sort((a, b) => b.ratio - a.ratio)[0] || null;
 }
@@ -234,8 +214,9 @@ export function buildAll(M, src, nowMs) {
   const feed = src.win ? M.indexPredictions(src.win) : null;
   const made = new Date(nowMs).toISOString().slice(0, 19) + "Z";
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date(nowMs));
-  const idOf = {}; logs.forEach((l) => { idOf[l.team + l.player] = l.player_id; });
-  const out = {}; TEAMS.forEach((t) => { out[t] = outFor(M, t, src.injuries[t], today, idOf); });
+  const lists = unwrap(src.injuries, "games") || [];
+  const reports = {}; TEAMS.forEach((t) => { reports[t] = M.teamReports(lists.filter((g) => g.team === t), byTeam[t]); });
+  const outOn = (t, date) => outFor(M, t, reports[t], date, byTeam[t][0].game_date_local);
   const files = {}, year = +String(games[0].season || M.seasonForDate(today));
   const oppRow = (r) => byTeam[r.opponent].find((x) => x.game_date_local === r.game_date_local && x.opponent === r.team);
 
@@ -257,9 +238,9 @@ export function buildAll(M, src, nowMs) {
         win: p ? M.winPct(p, n.is_home) : null, inj: p ? p.r : 0, winMade: feed ? feed.made : null,
         x: p ? M.forceRows(feed.factors, p).map((r) => [shortFactor(r.name, r.value, home, away), +r.shap.toFixed(3)]) : [],
         cmp: compare(byTeam, n, o) };
-      f.out = { date: [out[tri].newest, out[n.opponent].newest].filter(Boolean).sort().pop() || null,
-        teams: [out[n.opponent].list, out[tri].list] };
-    } else f.out = { date: out[tri].newest, teams: [out[tri].list] };
+      const both = [outOn(n.opponent, n.game_date_local), outOn(tri, n.game_date_local)];
+      f.out = { report: both.map((x) => x.at).filter(Boolean).sort().pop() || null, teams: both.map((x) => x.list) };
+    } else { const mine = outOn(tri); f.out = { report: mine.at, teams: [mine.list] }; }
     f.games = upcoming.map((r) => {
       const w = why[r.game_date_local] || [], o = oppRow(r);
       return { d: day(r.game_date_local), when: (dow(r.game_date_local) + (r.is_home ? ", home" : ", away")).toUpperCase(),

@@ -5,7 +5,7 @@ import fs from "node:fs";
 import zlib from "node:zlib";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { buildAll, shortFactor, place, glanceCard, TEAMS } from "../tools/shape.mjs";
+import { buildAll, shortFactor, place, glanceCard, plainReason, outFor, TEAMS } from "../tools/shape.mjs";
 const M = createRequire(import.meta.url)(path.resolve(process.env.MAIN || ".main/web/app.js"));
 const src = JSON.parse(zlib.gunzipSync(fs.readFileSync(new URL("answers.json.gz", import.meta.url))));
 const NOW = Date.parse("2026-12-24T18:55:00Z"), files = buildAll(M, src, NOW), LAL = files["team/LAL.json"];
@@ -63,6 +63,20 @@ test("after the last game there is no next game and nothing breaks", () => {
 });
 test("a short schedule is refused", () => {
   assert.throws(() => buildAll(M, Object.assign({}, src, { schedule: [] }), NOW), /only 0 rows/);
+});
+test("who is out: the players who miss the whole season are there, those who played are not", () => {
+  const gsw = files["team/GSW.json"].out, us = gsw.teams[1], names = us[1].map((p) => p[0]);
+  assert.equal(us[2], "GSW"); assert.equal(us[3], "23 Dec"); // not sent yet for the 25th
+  assert.deepEqual(names, ["Jimmy Butler III", "Kristaps Porzingis", "Moses Moody", "De'Anthony Melton"]); // Curry and Green played on the 23rd
+  assert.equal(us[1][0][1], "Right ACL repair, all season"); assert.equal(us[1][3][1], "Left knee injury management, since 16 Dec");
+  assert.ok(gsw.report.startsWith("2026-12-2"));
+});
+test("who is out: in doubt, the G League and a season without reports", () => {
+  const p = (player, status, type = "injury") => ({ player, player_id: player, status, type, reason: "Left Ankle Sprain", out_since: "2026-12-21", missed_before: 1 });
+  const list = [{ date: "2026-12-25", filed: true, report_time: "2026-12-25T20:00:00Z", players: [p("A", "Questionable"), p("B", "Out"), p("C", "Out", "g_league"), p("D", "Available"), p("E", "Probable")] }];
+  assert.deepEqual(outFor(M, "DEN", list, "2026-12-25", "2026-10-21").list, ["Denver", [["B", "Left ankle sprain, since 21 Dec", "B"], ["A", "Questionable, left ankle sprain", "A"]], "DEN", null]);
+  assert.deepEqual(outFor(M, "DEN", [], "2026-10-21", "2026-10-21"), { at: null, list: ["Denver", [], "DEN", null] });
+  assert.equal(plainReason("Right MCL Sprain"), "Right MCL sprain");
 });
 test("one tired team: the game tab says which one", () => {
   assert.equal(LAL.next.night, null);

@@ -38,7 +38,7 @@ add({
   execute: async (input) => {
     const t = await team(input); if (typeof t !== "string") return needTeam(t);
     const f = await D.load(D.teamFile()); D.show([{ s: "game", f: "out" }, { s: "out" }]);
-    return say(f.out.teams.map((x) => x[0] + ": " + (x[1].map((p) => p[0]).join(", ") || "nobody listed")).join(". ") + ".", { report: f.out.date });
+    return say(f.out.teams.map((x) => x[0] + ": " + (x[1].map((p) => p[0]).join(", ") || "nobody") + (x[3] ? ", from the list of " + x[3] : "")).join(". ") + ".", { report: f.out.report });
   }
 });
 add({
