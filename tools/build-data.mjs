@@ -6,7 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
 import { createRequire } from "node:module";
-import { buildAll, glanceCard, TEAMS } from "./shape.mjs";
+import { buildAll, glanceCard, unwrap } from "./shape.mjs";
 
 const arg = (name, or) => { const i = process.argv.indexOf("--" + name); return i < 0 ? or : process.argv[i + 1]; };
 const API = "https://airball-api.onrender.com";
@@ -29,17 +29,18 @@ async function get(url, tries = 4) {
   }
 }
 const iso = (t) => new Date(t).toISOString().slice(0, 10);
-const season = M.seasonForDate(iso(now)), start = iso(now - 30 * 86400000);
-let src = { injuries: {} };
+const season = M.seasonForDate(iso(now));
+let src = {};
 if (from) {
   src = JSON.parse(zlib.gunzipSync(fs.readFileSync(from)));
 } else {
   src.schedule = await get(API + "/v1/schedule?season=" + season);
-  src.logs = await get(API + "/v1/players/game-logs?season=" + season);
+  /* Before opening night there are no player games and no injury reports. */
+  const begun = (unwrap(src.schedule, "games") || []).some((g) => g.score_for != null);
+  src.logs = begun ? await get(API + "/v1/players/game-logs?season=" + season) : [];
+  src.injuries = begun ? await get(API + "/v1/injuries?season=" + season) : [];
   /* Win chance is optional: without it the Game tab shows density instead. */
   src.win = await get(WIN + "win-chance-" + season + ".json").catch((e) => { console.log("No win chance: " + e.message); return null; });
-  for (const t of TEAMS) // one at a time, to be kind to a small server
-    src.injuries[t] = await get(API + "/v1/teams/" + t + "/players/road-trip?from=" + start + "&days=31");
 }
 const files = buildAll(M, src, now);
 for (const name of Object.keys(files)) {

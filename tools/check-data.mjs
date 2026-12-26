@@ -13,6 +13,7 @@ TEAMS.forEach((t) => {
   must(fs.statSync("data/team/" + t + ".json").size < 20000, t + ": file over 20 KB");
   [7, 14, 21, 31].forEach((d) => must(f.spans[d] && f.spans[d].days.length === d, t + ": bad " + d + " day stretch"));
   Object.values(f.spans).forEach((s) => s.stops.forEach((x) => must(onMap([x[1], x[2]]), t + ": " + x[0] + " is off the map")));
+  must(f.out.teams.length === (n ? 2 : 1) && f.out.teams.every((x) => x[1].every((p) => p[0] && p[1])), t + ": bad injury lists");
   if (!n) return;
   must(n.oppTri !== t && TEAMS.includes(n.oppTri), t + ": bad opponent");
   must(n.win === null || (n.win >= 0 && n.win <= 100 && n.x.length > 0), t + ": bad win chance");

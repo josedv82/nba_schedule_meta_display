@@ -13,10 +13,14 @@ Plain HTML, CSS and JavaScript. No framework, no build step for the app.
 
 ## How it works
 
-1. `.github/workflows/publish.yml` runs three times a day in season.
+1. `.github/workflows/publish.yml` runs six times a day in season.
 2. `tools/build-data.mjs` asks the data API, the win chance model and the
    main app's own `web/app.js` for everything, and writes one small file
-   per team in `data/`. The formulas live in the main app only.
+   per team in `data/`. The formulas live in the main app only, and so do
+   the rules for the injury report: who is out comes from `/v1/injuries`,
+   the last version of the official report for each game. When a team has
+   not sent it yet, the Out screen shows the list of its last game and
+   says so.
 3. `tools/check-data.mjs` stops a bad build. The last good site stays up.
 4. `tools/build-images.mjs` makes small copies of logos and photos in
    `img/` (not stored in the repo).

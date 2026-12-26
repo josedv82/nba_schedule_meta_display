@@ -157,8 +157,8 @@ function playersTab(f) {
   const up = p[5] >= 1.3;
   return tabs("players") + '<div class="body"><p class="eye">' + esc(f.name.toUpperCase()) + ', LAST 7 DAYS</p><p class="ttl">' + esc(p[0]) + '</p><span class="corner">' + face(p[6], p[0], 104) + "</span>" +
     num(p[1], up ? "minutes, the" : "minutes, near", up ? "biggest jump" : "his usual week") +
-    '<ol class="meter">' + bar("This week", p[1]) + bar("Usual week", p[2]) + '</ol><p class="txt">' + p[5].toFixed(2) +
-    " times his usual week.<br>Exposure, not risk.</p></div>" + dock(d);
+    '<ol class="meter">' + bar("This week", p[1]) + bar("Usual week", p[2]) + '</ol><p class="txt">' + Math.abs(p[1] - p[2]) +
+    " minutes " + (p[1] < p[2] ? "less" : "more") + " than usual.<br>Exposure, not risk.</p></div>" + dock(d);
 }
 function leagueTab(f) {
   const d = (app.day === "last" ? f.last : f.next) || f.last || f.next;
@@ -189,8 +189,9 @@ const SCREENS = {
   out() {
     const f = app.files[teamFile()], o = f.out;
     return page("Out", o.teams.map((t) => '<p class="side' + (t[2] === f.tri ? "" : " them") + '">' + logo(t[2], 40) + esc(t[0].toUpperCase()) + ", " + t[1].length + "</p>" +
+      (t[3] ? '<p class="who soft">No report for this game yet. This is the list of ' + esc(t[3]) + ".</p>" : "") +
       (t[1].length ? t[1].map((p) => '<div class="who">' + face(p[2], p[0], 64) + "<p><b>" + esc(p[0]) + "</b><small>" + esc(p[1]) + "</small></p></div>").join("") : '<p class="who soft">Nobody listed</p>')).join("") +
-      '<p class="small soft" style="margin-top:24px">' + (o.date ? "Official report of " + dayOf(o.date) : "No report found") + "</p>");
+      '<p class="small soft" style="margin-top:24px">' + (o.report ? "Official report of " + stamp(o.report) : "No report yet") + "</p>");
   },
   gmap() {
     const n = app.files[teamFile()].next, m = n.map, us = m.us, them = m.them;
@@ -248,7 +249,6 @@ const under = (t) => '<div class="under" inert>' + SCREENS[t]() + "</div>";
 const menu = (items, left, w) => '<div class="menu" style="left:' + left + "px;width:" + w + 'px">' +
   items.map((m) => "<div data-g>" + btn(m[0], esc(m[1]) + (m[2] ? "<i></i>" : ""), "wide") + "</div>").join("") + "</div>";
 const signed = (v) => (v > 0 ? "+" : "") + v;
-const dayOf = (iso) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(iso + "T00:00:00Z"));
 /* The file each screen needs before it can be drawn. */
 const needs = (s) => s.s === "league" || s.s === "rank" || s.s === "m-day" || s.s === "m-conf" ? "league"
   : s.s === "switch" || s.s === "division" || s.s === "found" ? null : teamFile(s.s === "peek" ? s.t : null);
@@ -407,6 +407,6 @@ window.density = { app, load, teamFile, findTeams, NAMES, choose, goHome, open: 
     if (here.n === 1) return go(); addEventListener("popstate", () => setTimeout(go), { once: true }); history.go(1 - here.n); },
   screen: () => here };
 if (document.modelContext && document.modelContext.registerTool) {
-  const v = document.createElement("script"); v.src = "voice.js?v=1"; document.head.append(v);
+  const v = document.createElement("script"); v.src = "voice.js?v=2"; document.head.append(v);
 }
 })();
