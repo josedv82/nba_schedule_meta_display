@@ -84,6 +84,7 @@ const F = {
   "Scoring margin difference": "Scoring margin", "Elo difference (incl. home advantage)": "Elo gap",
   "Elo difference": "Elo gap", "Win % difference": "Win rate gap", "Last-10 win % difference": "Last 10 gap",
   "Streak difference": "Streak gap", "Availability advantage (minutes)": "Missing minutes",
+  "Players available, difference (points)": "Players available",
   "Players out, difference": "Players out gap", "Rest advantage (days)": "Rest gap",
   "Travel advantage (1,000 km)": "Travel gap", "Neutral site": "Neutral site",
   "Venue elevation (1,000 m)": "Arena altitude", "Rest advantage x travel advantage": "Rest x travel",
