@@ -3,7 +3,7 @@
 Your team's next game, in your glasses: who is likely to win, who is out, how
 far they flew and what the next two weeks look like.
 
-<p><img src="images/screens.png" width="880" alt="Eight screens: next game, why 65 percent, who flew where, who is out, the next 14 days, the route, player minutes and all games tonight" /></p>
+<p><img src="images/screens.png" width="880" alt="Eight screens: next game, why 57 percent, who flew where, who is out, the next 14 days, the route, player minutes and all games tonight" /></p>
 
 **[Open it](https://josedv82.github.io/nba_schedule_meta_display/)** on the
 glasses, or in a browser window of 600 x 600.

@@ -49,6 +49,7 @@ test("players: the biggest jump leads, with an id for his photo", () => {
 test("short names keep their units and signs", () => {
   assert.equal(shortFactor("Travel previous 14 days, difference (1,000 km)", 2.59, "LAL", "PHI"), "14-day travel, +2,590 km");
   assert.equal(shortFactor("Away rest (days)", 1, "LAL", "PHI"), "PHI rest days, 1");
+  assert.equal(shortFactor("Players available, difference (points)", 5.2, "LAL", "PHI"), "Players available, +5.2");
 });
 test("no win chance yet: everything else still works", () => {
   const f = buildAll(M, Object.assign({}, src, { win: null }), NOW)["team/LAL.json"];
