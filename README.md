@@ -1,4 +1,4 @@
-<p><img src="images/banner.png" width="100%" alt="A pair of glasses. The left lens has a map of NBA flights and the name NBA Schedule Density. The right lens has the app: Denver at Golden State, Denver 57 percent to win." /></p>
+<p><img src="images/banner.jpg" width="100%" alt="Meta Ray-Ban Display glasses with the app in the lens: Denver at Golden State, Denver 57 percent to win" /></p>
 
 # NBA Schedule Density for Meta Ray-Ban Display
 
@@ -107,4 +107,6 @@ wrong, the job stops and the last good version stays up.
 
 </details>
 
-Logos and photos belong to the NBA and its teams.
+Logos and player photos belong to the NBA and its teams. The glasses in the
+banner are from [Meta's launch post](https://about.fb.com/news/2025/09/meta-ray-ban-display-ai-glasses-emg-wristband/),
+edited to show this app. Meta, Ray-Ban and the NBA have no part in this project.
